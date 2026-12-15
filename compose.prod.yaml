@@ -1,0 +1,19 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: prod
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SERVER_NAME: "${PROD_SERVER_NAME:-localhost}"
+    volumes:
+      - drupal_files:/app/web/sites/default/files
+      - drupal_private:/app/private
+
+volumes:
+  drupal_files:
+  drupal_private:

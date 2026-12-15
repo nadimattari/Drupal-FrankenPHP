@@ -1,0 +1,55 @@
+{
+	{$CADDY_GLOBAL_OPTIONS}
+
+	frankenphp {
+		{$FRANKENPHP_CONFIG}
+	}
+
+	order php_server before file_server
+	order php before file_server
+}
+
+{$CADDY_EXTRA_CONFIG}
+
+{$SERVER_NAME::80} {
+	root * /app/web
+
+	encode zstd br gzip
+
+	# Block hidden files/directories except .well-known
+	@hiddenFiles {
+		path_regexp /\..+
+		not path /.well-known*
+	}
+	error @hiddenFiles 403
+
+	# Block direct PHP execution in vendor and public files directories
+	@vendorPhp path_regexp ^/vendor/.*\.php$
+	error @vendorPhp 404
+
+	@filesPhp path_regexp ^/sites/[^/]+/files/.*\.php$
+	error @filesPhp 404
+
+	# Block access to private files directory
+	@privateDir path_regexp ^/sites/.*/private/
+	error @privateDir 403
+
+	# Block direct download of sensitive Drupal source and config files
+	@protectedFiles {
+		not path /.well-known*
+		path_regexp \.(engine|inc|install|make|module|profile|po|sh|.*sql|theme|twig|tpl(\.php)?|xtmpl|yml)(~|\.sw[op]|\.bak|\.orig|\.save)?$|^/(\..*|Entries.*|Repository|Root|Tag|Template|composer\.(json|lock)|web\.config|yarn\.lock|package\.json)$|^/#.*#$|\.php(~|\.sw[op]|\.bak|\.orig|\.save)$
+	}
+	error @protectedFiles 403
+
+	# Cache headers for static assets
+	@static {
+		file
+		path *.avif *.css *.eot *.gif *.gz *.ico *.jpg *.jpeg *.js *.otf *.pdf *.png *.svg *.ttf *.webp *.woff *.woff2
+	}
+	header @static Cache-Control "max-age=31536000, public"
+
+	{$CADDY_SERVER_EXTRA_DIRECTIVES}
+
+	# Handle Drupal clean URLs and execute PHP via FrankenPHP
+	php_server
+}

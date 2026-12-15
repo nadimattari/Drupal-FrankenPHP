@@ -1,0 +1,17 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: prod
+    ports:
+      - "${UAT_APP_PORT:-8081}:80"
+    environment:
+      SERVER_NAME: "${UAT_SERVER_NAME:-:80}"
+    volumes:
+      - drupal_files:/app/web/sites/default/files
+      - drupal_private:/app/private
+
+volumes:
+  drupal_files:
+  drupal_private:
