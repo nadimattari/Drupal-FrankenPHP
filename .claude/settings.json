@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
+      "Bash(make)",
+      "Bash(make help)",
+      "Bash(make dev-config)",
+      "Bash(make uat-config)",
+      "Bash(make prod-config)",
+      "Bash(make dev-cr)",
+      "Bash(make dev-logs)",
+      "Bash(docker compose ps*)",
+      "Bash(docker compose * config*)",
+      "Bash(docker compose * exec -T app php -v*)",
+      "Bash(docker compose * exec -T app php -m*)",
+      "Bash(docker compose * exec -T app php -i*)",
+      "Bash(docker compose * exec -T app composer validate*)",
+      "Bash(docker compose * exec -T app vendor/bin/dr list*)",
+      "Bash(docker compose * exec -T app vendor/bin/dr cr*)"
+    ],
+    "ask": [
+      "Bash(git commit*)",
+      "Bash(git push*)",
+      "Bash(git reset*)",
+      "Bash(gh pr create*)",
+      "Bash(gh pr merge*)",
+      "Bash(*sql:drop*)",
+      "Bash(docker compose * down -v*)"
+    ],
+    "deny": [
+      "Bash(rm -rf /)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)"
+    ]
+  }
+}

@@ -12,3 +12,7 @@
 # Environment
 .env
 .env.local
+
+# AI agent local overrides (keep team-shared .claude/settings.json and .mcp.json.example tracked)
+.claude/settings.local.json
+.mcp.json

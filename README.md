@@ -59,3 +59,39 @@ make prod-up                               # Start Prod stack (ports 80/443)
 ## Note on FrankenPHP Worker Mode
 
 This starter runs FrankenPHP in **classic mode** (`php_server`), which is recommended for Drupal because Drupal core and many contributed modules rely on per-request PHP lifecycle state.
+
+## AI Coding Agent Setup
+
+This starter includes a complete AI agent workflow combining **[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)** and the multi-agent architecture from **[Les-Tilleuls.coop](https://les-tilleuls.coop/blog/claude-code-symfony-sous-agents-mcp-commandes)**, adapted for Drupal 12 + FrankenPHP:
+
+- **Contextual `CLAUDE.md` indexes:** Root [CLAUDE.md](CLAUDE.md) (commands, coupling table, universal rules) + scoped [docker/CLAUDE.md](docker/CLAUDE.md) and [web/CLAUDE.md](web/CLAUDE.md) (+ [AGENTS.md](AGENTS.md) for non-Claude agents).
+- **Skills (`.claude/skills/`):** All 26 SDLC skills from `addyosmani/agent-skills` (tracked in `skills-lock.json`, updatable via `npx skills update`) plus 3 stack-specific skills (`drupal-12-backend`, `drupal-12-theming`, `frankenphp-docker-infra`).
+- **Subagents (`.claude/agents/`):** `scout` (read-only evidence), `fact-checker` (verifies against installed Drupal 12 / PHP 8.5 / Drush 15), `drupal-builder`, `infra-builder`, `drupal-auditor`, and `infra-auditor`.
+- **Commands (`.claude/commands/`):**
+  - `/review` — runs `drupal-auditor` and `infra-auditor` in parallel and relays reports verbatim.
+  - `/create-plan <feature>` — researches in parallel and writes a `Status: DRAFT` plan to `docs/plans/` for human approval.
+  - `/implement-plan docs/plans/<plan>.md` — executes an `Status: APPROVED` plan in parallel waves with end-of-wave verification and audit gates (never auto-commits).
+- **Permissions (`.claude/settings.json`):** Auto-allows read-only and verification commands (`make *-config`, `make dev-cr`, `git status/diff/log`, `composer validate`); prompts for Git publish or destructive commands. Personal overrides go in `.claude/settings.local.json` (gitignored).
+- **MCP (`.mcp.json.example`):** Copy to `.mcp.json` (gitignored) to enable Context7 or add personal connectors (Jira, Figma, Google Drive). Version validated external specs in `docs/specs/`.
+
+### Maintaining the Agent Setup
+
+Agent instructions drift over time and consume context on every session—treat them like production code:
+
+1. **Keep `addyosmani/agent-skills` up to date:**
+   ```bash
+   npx skills update                    # Update installed skills from skills-lock.json
+   npx skills update --discover --prune # Pull newly added upstream skills & remove deleted ones
+   npx skills list                      # List currently installed project skills
+   ```
+   Review `git diff .claude/skills/ skills-lock.json` before committing updates.
+
+2. **Prevent drift in `CLAUDE.md`, stack skills, and subagents:**
+   - **Update in the same commit:** Whenever you bump Drupal, PHP, Drush, or FrankenPHP versions, rename commands, or change paths, update `CLAUDE.md`, `docker/CLAUDE.md`, `web/CLAUDE.md`, and the 3 stack skills (`drupal-12-backend`, `drupal-12-theming`, `frankenphp-docker-infra`) together.
+   - **Tune auditors via their lookup table:** Keep rules in `CLAUDE.md` and stack skills rather than duplicating them inside `.claude/agents/*-auditor.md`; update the auditor's Rule Lookup Table when adding new docs.
+   - **Audit the config itself:** Periodically run `/doctor prompt-audit` in Claude Code to prune obsolete, bloated, or contradictory instructions across `CLAUDE.md` and `.claude/`.
+
+3. **Day-to-day operational tips:**
+   - **New subagent?** Restart your Claude Code session to load it (new `/commands` are picked up immediately).
+   - **Fresh Git worktrees:** Copy gitignored local files (`.env`, `.claude/settings.local.json`, `.mcp.json`) into new worktrees so Docker/Drush commands don't fail silently.
+   - **External specs:** Snapshot validated requirements from Jira, Google Drive, or Figma into `docs/specs/` so they stay versioned and accessible without personal MCP connectors.

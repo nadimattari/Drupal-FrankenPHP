@@ -2,6 +2,13 @@
 .gitignore
 .env
 .env.*
+.claude/
+.mcp.json
+.mcp.json.example
+CLAUDE.md
+AGENTS.md
+docs/
+skills-lock.json
 README.md
 Makefile
 compose*.yaml
